@@ -83,6 +83,8 @@ export interface LiveRow {
   lastLapMark: 'overall' | 'personal' | null;
   bestLap: string;
   tyre: { compound: Compound; age: number | null; fresh: boolean } | null;
+  /** Every compound raced on so far, this set included. */
+  used: Compound[];
   stops: number;
   inPit: boolean;
   laps: number | null;
@@ -227,6 +229,7 @@ export function liveView(state: LiveState, streaming: boolean): LiveView {
       tyre: stint
         ? { compound: toCompound(str(stint.Compound)), age: int(stint.TotalLaps), fresh: str(stint.New).toLowerCase() === 'true' }
         : null,
+      used: [...new Set(stints.map((x) => toCompound(str(x.Compound))).filter((c) => c !== 'UNKNOWN'))],
       stops: int(t.NumberOfPitStops) ?? Math.max(0, stints.length - 1),
       inPit: t.InPit === true || t.PitOut === true,
       laps,

@@ -6,6 +6,7 @@ import { Battles } from './components/Battles';
 import { LiveBoard } from './components/LiveBoard';
 import { LapChart } from './components/LapChart';
 import { Picker } from './components/Picker';
+import { ReplayPitWindow } from './components/PitWindow';
 import { Replay } from './components/Replay';
 import { Strategy } from './components/Strategy';
 import { Summary } from './components/Summary';
@@ -208,10 +209,25 @@ export default function App() {
               </section>
             )}
 
+            {bundle.totalLaps > 0 && (
+              <section className="panel" aria-labelledby="pit-h">
+                <div className="panel-head">
+                  <h2 id="pit-h">
+                    <span className="num-label">02</span> Pit window
+                  </h2>
+                  <p>
+                    What the pit wall works out at this lap: where each car would rejoin if it stopped now, the order once
+                    everyone has made their stops, and who is close enough to attack.
+                  </p>
+                </div>
+                <ReplayPitWindow race={bundle} lap={lap} styles={styles} marked={highlight} />
+              </section>
+            )}
+
             <section className="panel" aria-labelledby="battles-h">
               <div className="panel-head">
                 <h2 id="battles-h">
-                  <span className="num-label">02</span> Undercuts and overcuts
+                  <span className="num-label">03</span> Undercuts and overcuts
                 </h2>
                 <p>
                   Two cars within two places and five seconds of each other, both stopping within three laps. Who boxed first, and
@@ -224,7 +240,7 @@ export default function App() {
             <section className="panel" aria-labelledby="lap-h">
               <div className="panel-head">
                 <h2 id="lap-h">
-                  <span className="num-label">03</span> Lap chart
+                  <span className="num-label">04</span> Lap chart
                 </h2>
                 <p>
                   Position at the end of every lap. Rings are pit stops; shaded laps ran behind a safety car, a virtual safety car
@@ -242,7 +258,7 @@ export default function App() {
             <section className="panel" aria-labelledby="tyre-h">
               <div className="panel-head">
                 <h2 id="tyre-h">
-                  <span className="num-label">04</span> Tyre strategy
+                  <span className="num-label">05</span> Tyre strategy
                 </h2>
                 <p>Every stint by compound, in finishing order. Numbers on the right are stationary times in seconds.</p>
                 <Legend />

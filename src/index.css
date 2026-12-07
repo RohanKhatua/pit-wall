@@ -1515,3 +1515,305 @@ select {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------- Pit window */
+
+.pit-window {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* The circle of doom: the lap as a ring, the leader at the line on top. */
+.doom {
+  margin: 0;
+}
+
+.doom-dial {
+  position: relative;
+}
+
+.doom svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.doom-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.doom-line {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+/* What a stop costs, laid on the ring from the chosen car. */
+.doom-arc {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 12;
+  opacity: 0.85;
+}
+
+.doom-car,
+.doom-ghost {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  cursor: pointer;
+}
+
+.doom-car circle {
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.doom-car.focus circle {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.doom-car:focus-visible {
+  outline: none;
+}
+
+.doom-car:focus-visible circle {
+  stroke: var(--link);
+  stroke-width: 3;
+}
+
+.doom-car text {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  font-size: 11px;
+  font-weight: 650;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--muted);
+}
+
+.doom-car.focus text {
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+/* The cars it would drop behind. */
+.doom-car.passed text {
+  font-weight: 750;
+  fill: var(--red);
+}
+
+.doom-ghost {
+  pointer-events: none;
+}
+
+.doom-ghost circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 2.5;
+}
+
+.doom-answer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 0 27%;
+  text-align: center;
+  pointer-events: none;
+}
+
+.doom-q {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* The answer: the panel's one display figure, set like the deck's lap. */
+.doom-p {
+  font-size: 60px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin: 2px 0 6px;
+}
+
+.doom-why {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.doom-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pw-side {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.pw-block h3 {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 17px;
+  font-weight: 750;
+  font-stretch: 106%;
+}
+
+.pw-lede {
+  margin: 8px 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.net {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.net th {
+  padding: 0 8px 5px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.net td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.net tbody tr {
+  cursor: pointer;
+}
+
+.net tbody tr:hover {
+  background: var(--wash);
+}
+
+.net tbody tr.focus {
+  background: #fff4f3;
+  box-shadow: inset 3px 0 0 var(--red);
+}
+
+.net .drv {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.net-pos {
+  font-weight: 700;
+}
+
+.net .chg-up,
+.net .chg-down {
+  font-size: 12px;
+}
+
+.owes {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fights {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fights li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  box-shadow: inset 3px 0 0 var(--rule);
+}
+
+.fights li.strike {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+
+.fight-cars {
+  font-size: 15px;
+}
+
+.fight-gap {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.fight-call {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.strike .fight-call {
+  color: var(--red);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doom-car,
+  .doom-car text,
+  .doom-ghost {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .pit-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doom {
+    max-width: 420px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .doom-p {
+    font-size: 52px;
+  }
+  .net th,
+  .net td {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+}
+
+.live-pit {
+  margin-top: 32px;
+}
+
+.live-pit > h3 {
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 106%;
+}
