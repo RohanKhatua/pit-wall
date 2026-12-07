@@ -27,11 +27,11 @@ const SPEEDS = [
 
 const FLAG_LABEL: Record<Flag, string> = {
   GRID: 'Grid',
-  GREEN: 'Green',
+  GREEN: 'Green flag',
   SC: 'Safety car',
-  VSC: 'VSC',
+  VSC: 'Virtual safety car',
   RED: 'Red flag',
-  CHEQUERED: 'Chequered',
+  CHEQUERED: 'Chequered flag',
 };
 
 /** The race as a timing screen: a tower and race control, at any lap, with playback. */
@@ -78,13 +78,14 @@ export function Replay({ race, battles, styles, lap, onLap, highlight, onHover, 
           <button type="button" className="play" onClick={play} aria-label={playing ? 'Pause' : lap >= total ? 'Replay from the start' : 'Play'}>
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <p className="lap-count" aria-live="off">
+          <p className="lap-count">
             <span className="lap-word">{lap === 0 ? 'Grid' : 'Lap'}</span>
-            <span className="num">
-              <strong>{lap === 0 ? '—' : lap}</strong>/{total}
+            <span className="lap-figure">
+              {lap === 0 ? '0' : lap}
+              <small>/{total}</small>
             </span>
           </p>
-          <span className="flag-pill">
+          <span className="flag-word">
             <i aria-hidden="true" />
             {FLAG_LABEL[flag]}
           </span>

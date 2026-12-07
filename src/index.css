@@ -671,44 +671,72 @@ select {
 
 :root {
   --purple: #8f2bd6;
-  --deck: #0d0d0d;
+  --flag-green: #19a35a;
+  --flag-yellow: #ffd12e;
 }
 
 .replay {
   position: relative;
 }
 
-/* The deck: lap, flag and playback. Sticks to the top while the tower scrolls past. */
+/*
+ * The deck: the flag, the lap and (in the replay) playback. It sticks to the
+ * top while the tower scrolls past, and takes the colour of the flag that's
+ * out, like a marshal's light panel: black under green, yellow under a safety
+ * car, red under a red flag.
+ */
 .deck {
+  --deck-bg: #000000;
+  --deck-ink: #ffffff;
+  --deck-dim: rgba(255, 255, 255, 0.64);
+  --deck-line: rgba(255, 255, 255, 0.3);
+  --deck-accent: var(--red);
   position: sticky;
   top: 0;
   z-index: 5;
   display: grid;
   gap: 10px;
   padding: 12px 14px 10px;
-  background: var(--deck);
-  color: var(--paper);
-  box-shadow: inset 0 4px 0 var(--flag, #3a3a3a);
+  background: var(--deck-bg);
+  color: var(--deck-ink);
+  transition:
+    background-color 400ms ease,
+    color 400ms ease;
 }
 
-.deck.flag-green {
-  --flag: #19a35a;
-}
 .deck.flag-sc,
 .deck.flag-vsc {
-  --flag: #ffd12e;
+  --deck-bg: var(--flag-yellow);
+  --deck-ink: #000000;
+  --deck-dim: rgba(0, 0, 0, 0.66);
+  --deck-line: rgba(0, 0, 0, 0.32);
+  --deck-accent: #000000;
 }
+
 .deck.flag-red {
-  --flag: var(--red);
+  --deck-bg: var(--red);
+  --deck-dim: rgba(255, 255, 255, 0.8);
+  --deck-line: rgba(255, 255, 255, 0.5);
+  --deck-accent: #000000;
 }
+
+/* The flag: a strip of chequers down the bar's leading edge. */
 .deck.flag-chequered {
-  --flag: #ffffff;
+  padding-left: 30px;
+}
+
+.deck.flag-chequered::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  background: conic-gradient(#fff 25%, #000 0 50%, #fff 0 75%, #000 0) 0 0 / 8px 8px;
 }
 
 .deck-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .play {
@@ -718,13 +746,17 @@ select {
   width: 44px;
   height: 44px;
   border: 0;
-  background: var(--red);
-  color: #fff;
+  background: var(--deck-accent);
+  color: var(--deck-bg);
   cursor: pointer;
 }
 
+.deck:not(.flag-sc, .flag-vsc, .flag-red) .play {
+  color: #fff;
+}
+
 .play:hover {
-  background: #ff2a1f;
+  filter: brightness(1.15);
 }
 
 .lap-count {
@@ -734,78 +766,86 @@ select {
 }
 
 .lap-word {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #9a9a9a;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--deck-dim);
 }
 
-.lap-count .num {
-  margin-top: 3px;
+/* The lap: the board's one display figure, Mona Sans at its widest. */
+.lap-figure {
+  margin-top: 2px;
+  font-size: 30px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.lap-figure small {
+  margin-left: 2px;
   font-size: 15px;
-  color: #9a9a9a;
+  font-weight: 600;
+  font-stretch: 100%;
+  color: var(--deck-dim);
 }
 
-.lap-count strong {
-  font-size: 26px;
-  color: var(--paper);
-}
-
-.flag-pill {
+.flag-word {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border: 1px solid #3a3a3a;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 17px;
   font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-stretch: 108%;
   white-space: nowrap;
 }
 
-.flag-pill i {
-  width: 10px;
-  height: 10px;
-  background: var(--flag, #6b6b6b);
+/* Under green, yellow and the chequers the bar stays black, so a swatch names the colour. */
+.flag-word i {
+  display: none;
+  width: 12px;
+  height: 12px;
 }
 
-.deck.flag-chequered .flag-pill i {
-  background: conic-gradient(#fff 25%, #000 0 50%, #fff 0 75%, #000 0) 0 0 / 5px 5px;
-  outline: 1px solid #fff;
+.flag-green .flag-word i {
+  display: block;
+  background: var(--flag-green);
+}
+
+.flag-yellow .flag-word i {
+  display: block;
+  background: var(--flag-yellow);
 }
 
 .deck .segmented {
   margin-left: auto;
-  border-color: #4a4a4a;
+  border-color: var(--deck-line);
 }
 
 .deck .segmented button {
   min-height: 32px;
   padding: 2px 10px;
   background: transparent;
-  color: #cfcfcf;
-  font-family: var(--mono);
-  font-size: 12px;
+  color: var(--deck-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .deck .segmented button + button {
-  border-left-color: #4a4a4a;
+  border-left-color: var(--deck-line);
 }
 
 .deck .segmented button[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--deck-ink);
+  color: var(--deck-bg);
 }
 
 .step {
   flex: none;
   width: 32px;
   height: 32px;
-  border: 1px solid #4a4a4a;
+  border: 1px solid var(--deck-line);
   background: transparent;
-  color: var(--paper);
+  color: var(--deck-ink);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -825,13 +865,20 @@ select {
 .scrub-track {
   position: absolute;
   inset: 13px 0;
-  background: #3a3a3a;
+  background: var(--deck-line);
 }
 
 .scrub-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--red);
+  background: var(--deck-accent);
+}
+
+/* On a yellow or red bar, the safety car bands need an edge to show. */
+.deck.flag-sc .scrub-band,
+.deck.flag-vsc .scrub-band,
+.deck.flag-red .scrub-band {
+  box-shadow: 0 0 0 1.5px var(--deck-ink);
 }
 
 .scrub-band {
@@ -879,20 +926,20 @@ select {
   width: 12px;
   height: 26px;
   margin-top: 3px;
-  border: 2px solid var(--deck);
-  background: var(--paper);
+  border: 2px solid var(--deck-bg);
+  background: var(--deck-ink);
 }
 
 .scrub input::-moz-range-thumb {
   width: 12px;
   height: 26px;
-  border: 2px solid var(--deck);
+  border: 2px solid var(--deck-bg);
   border-radius: 0;
-  background: var(--paper);
+  background: var(--deck-ink);
 }
 
 .scrub input:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--deck-ink);
   outline-offset: 2px;
 }
 
@@ -918,11 +965,9 @@ select {
 .tower th {
   padding: 0 8px 6px;
   border-bottom: 1.5px solid var(--ink);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1090,12 +1135,10 @@ select {
   display: flex;
   justify-content: space-between;
   margin: 0;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-bottom: 1.5px solid var(--ink);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .feed h3 .num {
@@ -1209,84 +1252,78 @@ select {
   border-bottom: 3px solid var(--ink);
 }
 
-.live-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--faint);
-  align-self: center;
+/* The one place the board says it's live: a word before the session's name, which wraps under it on a phone. */
+.live-panel .panel-head h2 {
+  display: block;
 }
 
-.live-dot.on,
-.live-badge.on::before {
+.live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 10px;
+  vertical-align: 0.2em;
+  font-size: 15px;
+  font-weight: 750;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.live-state::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.live-state.on {
+  color: var(--red);
+}
+
+.live-state.on::before {
   background: var(--red);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes pulse {
   50% {
-    opacity: 0.35;
+    opacity: 0.3;
   }
 }
 
-.live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  min-height: 44px;
-  padding: 0 12px;
-  background: #2a2a2a;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.live-deck .deck-row {
+  justify-content: space-between;
+  align-items: end;
 }
 
-.live-badge::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #8a8a8a;
+.flag-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
 
-.live-badge.on {
-  background: var(--red);
+.live-deck .lap-count {
+  text-align: right;
 }
 
-.live-badge.on::before {
-  background: #fff;
-}
-
-.live-deck .lap-word {
-  max-width: 22ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.deck.flag-yellow {
-  --flag: #ffd12e;
+.live-deck .lap-figure {
+  font-size: 38px;
 }
 
 .weather {
   display: flex;
-  gap: 12px;
-  margin: 0 0 0 auto;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: #bdbdbd;
+  gap: 14px;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--deck-dim);
   white-space: nowrap;
 }
 
-.rc-text {
-  font-size: 12.5px;
-  letter-spacing: 0.01em;
-}
-
 .ev-yellow .ev-mark {
-  background: #ffd12e;
+  background: var(--flag-yellow);
   box-shadow: inset 0 0 0 1px #b38f00;
 }
 
@@ -1295,15 +1332,23 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot.on,
-  .live-badge.on::before {
+  .live-state.on::before {
     animation: none;
+  }
+  .deck {
+    transition: none;
   }
 }
 
 @media (max-width: 720px) {
-  .weather {
-    display: none;
+  .live-deck .lap-figure {
+    font-size: 30px;
+  }
+  .lap-figure {
+    font-size: 26px;
+  }
+  .flag-word {
+    font-size: 15px;
   }
 }
 
@@ -1352,10 +1397,6 @@ select {
   }
   .deck-row {
     gap: 10px;
-  }
-  .flag-pill {
-    padding: 4px 8px;
-    font-size: 11px;
   }
   .deck .segmented button {
     padding: 2px 8px;

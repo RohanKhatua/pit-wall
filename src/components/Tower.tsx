@@ -76,7 +76,7 @@ export function Tower({ rows, column, lit, animateMs, onHover, onToggle }: Props
             Gap
           </th>
           <th className="c-int" scope="col">
-            Int
+            Interval
           </th>
           <th className="c-last" scope="col">
             Last lap

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyFeed, gapLabel, liveView, mergePatch, raceOnNow, type LiveState } from '../shared/live';
+import { applyFeed, gapLabel, liveView, mergePatch, raceOnNow, readable, type LiveState } from '../shared/live';
 
 /** What F1's hub answered to Subscribe two days after the 2026 Abu Dhabi Grand Prix. */
 const snapshot = (): LiveState =>
@@ -59,9 +59,9 @@ describe('liveView on the real Abu Dhabi 2026 snapshot', () => {
   });
 
   it('keeps race control newest first, without blue flags', () => {
-    expect(view.messages[0]!.text).toContain('BLACK AND WHITE FLAG FOR CAR 63');
+    expect(view.messages[0]!.text).toBe('Black and white flag for car 63 (RUS) - track limits');
     expect(view.messages[0]!.tone).toBe('penalty');
-    expect(view.messages.some((m) => m.text.includes('WAVED BLUE'))).toBe(false);
+    expect(view.messages.some((m) => m.text.includes('Waved blue'))).toBe(false);
     expect(view.messages.filter((m) => m.tone === 'vsc').length).toBeGreaterThanOrEqual(2);
   });
 
@@ -98,7 +98,7 @@ describe('a live session, patched update by update', () => {
     expect(view.rows[0]!.gap).toBe('Leader');
     const nor = view.rows.find((r) => r.code === 'NOR')!;
     expect(nor).toMatchObject({ inPit: true, stops: 2, tyre: { compound: 'HARD', age: 0, fresh: true } });
-    expect(view.messages[0]).toMatchObject({ text: 'SAFETY CAR DEPLOYED', tone: 'sc', lap: 30 });
+    expect(view.messages[0]).toMatchObject({ text: 'Safety car deployed', tone: 'sc', lap: 30 });
   });
 });
 
@@ -133,5 +133,18 @@ describe('raceOnNow', () => {
 
   it('ignores cancelled races', () => {
     expect(raceOnNow([race('2027-03-14T04:00:00Z', '2027-03-14T06:00:00Z', true)], Date.parse('2027-03-14T05:00:00Z'))).toBeNull();
+  });
+});
+
+describe('readable', () => {
+  it('puts race control into sentence case, keeping codes and acronyms', () => {
+    expect(readable('FIA STEWARDS: TURN 6 INCIDENT INVOLVING CAR 1 (NOR) UNDER INVESTIGATION')).toBe(
+      'FIA stewards: turn 6 incident involving car 1 (NOR) under investigation',
+    );
+    expect(readable('VSC DEPLOYED')).toBe('VSC deployed');
+    expect(readable('DRS ENABLED')).toBe('DRS enabled');
+    expect(readable('CAR 63 (RUS) TIME 1:30.050 DELETED - TRACK LIMITS AT TURN 1 LAP 57 18:28:25')).toBe(
+      'Car 63 (RUS) time 1:30.050 deleted - track limits at turn 1 lap 57 18:28:25',
+    );
   });
 });

@@ -158,6 +158,22 @@ function tone(m: Obj): MessageTone {
   return 'other';
 }
 
+/** Acronyms race control uses that stay in capitals. */
+const ACRONYMS = new Set(['FIA', 'VSC', 'SC', 'DRS', 'DNF', 'DSQ', 'PU', 'ERS', 'ICE', 'TV', 'F1']);
+
+/**
+ * Race control writes in capitals. "CAR 1 (NOR) TIME 1:30.111 DELETED - TRACK LIMITS"
+ * → "Car 1 (NOR) time 1:30.111 deleted - track limits": sentence case, with
+ * driver codes and acronyms kept as they are.
+ */
+export function readable(message: string): string {
+  const text = message
+    .toLowerCase()
+    .replace(/[a-z][a-z0-9]*/g, (w) => (ACRONYMS.has(w.toUpperCase()) ? w.toUpperCase() : w))
+    .replace(/\(([a-z]{3})\)/g, (_, code: string) => `(${code.toUpperCase()})`);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** Turns the merged state into what the page shows. `streaming` false means no session is on: an empty view. */
 export function liveView(state: LiveState, streaming: boolean): LiveView {
   const info = obj(state.SessionInfo);
@@ -223,7 +239,7 @@ export function liveView(state: LiveState, streaming: boolean): LiveView {
   const messages = list(obj(state.RaceControlMessages).Messages)
     .filter(isObj)
     .filter((m) => str(m.Flag).toUpperCase() !== 'BLUE')
-    .map<LiveMessage>((m) => ({ utc: str(m.Utc), lap: int(m.Lap), text: str(m.Message), tone: tone(m) }))
+    .map<LiveMessage>((m) => ({ utc: str(m.Utc), lap: int(m.Lap), text: readable(str(m.Message)), tone: tone(m) }))
     .reverse()
     .slice(0, 80);
 
