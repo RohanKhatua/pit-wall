@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import type { RaceBundle } from '../../shared/race';
 import type { DriverStyle } from '../lib/colour';
 import { lapTime } from '../lib/format';
@@ -8,6 +8,8 @@ import { NeutralBands } from './NeutralBands';
 interface Props {
   race: RaceBundle;
   styles: Map<number, DriverStyle>;
+  /** The replay's lap: laps after it are faded and a cursor marks it. */
+  lap: number;
   highlight: number[];
   onHover: (driver: number | null) => void;
   onToggle: (driver: number) => void;
@@ -17,7 +19,7 @@ const M = { top: 26, right: 46, bottom: 26, left: 46 };
 const MIN_LAP_PX = 10;
 
 /** Position of every car at the end of every lap; lap 0 is the grid. */
-export function LapChart({ race, styles, highlight, onHover, onToggle }: Props) {
+export function LapChart({ race, styles, lap: cursor, highlight, onHover, onToggle }: Props) {
   const [box, boxWidth] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<{ lap: number; driver: number } | null>(null);
   const laps = race.totalLaps;
@@ -55,6 +57,16 @@ export function LapChart({ race, styles, highlight, onHover, onToggle }: Props) 
     const d = race.drivers.find((x) => x.positions[lap] === pos);
     return d ? { lap, driver: d.number } : null;
   };
+
+  // On a narrow screen the chart scrolls; keep the replay's lap in view as it plays.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const at = M.left + cursor * lapPx;
+    if (at < el.scrollLeft + 24 || at > el.scrollLeft + el.clientWidth - 24) {
+      el.scrollTo({ left: Math.max(0, at - el.clientWidth / 2), behavior: 'smooth' });
+    }
+  }, [cursor, lapPx, box]);
 
   const tipDriver = tip ? race.drivers.find((d) => d.number === tip.driver) : null;
   const ordered = [...paths].sort((a, b) => Number(lit.has(a.d.number)) - Number(lit.has(b.d.number)));
@@ -148,6 +160,12 @@ export function LapChart({ race, styles, highlight, onHover, onToggle }: Props) 
               </g>
             );
           })}
+          {cursor < laps && (
+            <g className="replay-cursor" aria-hidden="true">
+              <rect className="future" x={x(cursor)} y={0} width={width - x(cursor)} height={height} />
+              <line className="cursor" x1={x(cursor)} x2={x(cursor)} y1={M.top - 16} y2={height - M.bottom + 8} />
+            </g>
+          )}
         </svg>
         {tip && tipDriver && (
           <div

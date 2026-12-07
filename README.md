@@ -6,6 +6,12 @@ overcut, and what every car ran on.
 
 Live at **[pitwall.rohankhatua.dev](https://pitwall.rohankhatua.dev)**.
 
+- **Timing dashboard.** The race as a timing screen at any lap: a tower with
+  gap, interval, last lap (purple for the fastest so far, green for a
+  driver's best), tyre and age, and stops, plus a race-control feed of stops,
+  safety cars, lead changes, fastest laps and undercut verdicts. Press play
+  to watch it unfold, or drag to any lap; the charts follow with a cursor.
+  On a phone the controls stay pinned while you scroll the tower.
 - **Undercut / overcut detector.** Every pair of cars that ran close and
   stopped within a few laps of each other, judged: "Overcut worked: ANT
   jumped RUS (lap 35 vs 34)", with the gap before and after and the time
@@ -42,6 +48,10 @@ synthetic ones. For two cars A and B:
 Battles whose stops fell under a safety car, VSC or red flag are kept but
 flagged: a cheap stop proves little about strategy.
 
+The dashboard is another pure module, [`shared/timeline.ts`](shared/timeline.ts):
+`towerAt(race, lap)` and `raceEvents(race, battles)`, tested against the same
+fixtures.
+
 Positions come from line-crossing times, not the timing tower, so a lap is
 judged where it ends. OpenF1 sometimes misses a lap row or has a lap start
 that disagrees with the lap times either side; `shared/race.ts` cross-checks
@@ -70,7 +80,7 @@ Needs [Bun](https://bun.sh).
 ```sh
 bun install
 bun dev          # app and Worker together, on http://localhost:5173
-bun run test     # vitest: race building, the detector, upstream pacing
+bun run test     # vitest: race building, the detector, the timeline, upstream pacing
 bun run lint && bun run typecheck
 bun run build
 ```

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIRST_SEASON, type RaceSummary } from '../shared/api';
 import { detectBattles } from '../shared/battles';
 import type { RaceBundle } from '../shared/race';
 import { Battles } from './components/Battles';
 import { LapChart } from './components/LapChart';
 import { Picker } from './components/Picker';
+import { Replay } from './components/Replay';
 import { Strategy } from './components/Strategy';
 import { Summary } from './components/Summary';
 import { fetchRace, fetchSeason, latestFinished, roundNumbers } from './lib/api';
@@ -45,6 +46,8 @@ export default function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [hovered, setHovered] = useState<number | null>(null);
+  /** The replay's lap, per race; a race opens on its last lap, the final picture. */
+  const [replay, setReplay] = useState<{ key: number | null; lap: number }>({ key: null, lap: 0 });
   /** Set once someone picks a season, so the page never overrides their choice. */
   const picked = useRef(initial.year !== null);
 
@@ -99,6 +102,9 @@ export default function App() {
   const highlight = hovered !== null && !selected.includes(hovered) ? [...selected, hovered] : selected;
   const toggle = (n: number) => setSelected((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n]));
   const summary = races?.find((r) => r.sessionKey === sessionKey);
+  const lap = bundle ? (replay.key === bundle.sessionKey ? replay.lap : bundle.totalLaps) : 0;
+  const bundleKey = bundle?.sessionKey ?? null;
+  const setLap = useCallback((l: number) => setReplay({ key: bundleKey, lap: l }), [bundleKey]);
 
   return (
     <div className="page">
@@ -161,10 +167,35 @@ export default function App() {
               </ul>
             )}
 
+            {bundle.totalLaps > 0 && (
+              <section className="panel" aria-labelledby="replay-h">
+                <div className="panel-head">
+                  <h2 id="replay-h">
+                    <span className="num-label">01</span> Timing
+                  </h2>
+                  <p>
+                    The race as the pit wall saw it, lap by lap. Press play, or drag to any lap; the charts below follow. Purple is the
+                    fastest lap so far, green a driver's own best. Tap a car to trace it.
+                  </p>
+                </div>
+                <Replay
+                  race={bundle}
+                  battles={battles}
+                  styles={styles}
+                  lap={lap}
+                  onLap={setLap}
+                  highlight={highlight}
+                  onHover={setHovered}
+                  onToggle={toggle}
+                  onSelect={setSelected}
+                />
+              </section>
+            )}
+
             <section className="panel" aria-labelledby="battles-h">
               <div className="panel-head">
                 <h2 id="battles-h">
-                  <span className="num-label">01</span> Undercuts and overcuts
+                  <span className="num-label">02</span> Undercuts and overcuts
                 </h2>
                 <p>
                   Two cars within two places and five seconds of each other, both stopping within three laps. Who boxed first, and
@@ -177,7 +208,7 @@ export default function App() {
             <section className="panel" aria-labelledby="lap-h">
               <div className="panel-head">
                 <h2 id="lap-h">
-                  <span className="num-label">02</span> Lap chart
+                  <span className="num-label">03</span> Lap chart
                 </h2>
                 <p>
                   Position at the end of every lap. Rings are pit stops; shaded laps ran behind a safety car, a virtual safety car
@@ -186,7 +217,7 @@ export default function App() {
                 <Selection race={bundle} selected={selected} onClear={() => setSelected([])} />
               </div>
               {bundle.totalLaps > 0 ? (
-                <LapChart race={bundle} styles={styles} highlight={highlight} onHover={setHovered} onToggle={toggle} />
+                <LapChart race={bundle} styles={styles} lap={lap} highlight={highlight} onHover={setHovered} onToggle={toggle} />
               ) : (
                 <p className="empty">No lap timing for this race.</p>
               )}
@@ -195,12 +226,12 @@ export default function App() {
             <section className="panel" aria-labelledby="tyre-h">
               <div className="panel-head">
                 <h2 id="tyre-h">
-                  <span className="num-label">03</span> Tyre strategy
+                  <span className="num-label">04</span> Tyre strategy
                 </h2>
                 <p>Every stint by compound, in finishing order. Numbers on the right are stationary times in seconds.</p>
                 <Legend />
               </div>
-              <Strategy race={bundle} styles={styles} highlight={highlight} onHover={setHovered} onToggle={toggle} />
+              <Strategy race={bundle} styles={styles} lap={lap} highlight={highlight} onHover={setHovered} onToggle={toggle} />
             </section>
           </>
         )}
