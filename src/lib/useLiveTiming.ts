@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { applyFeed, LIVE_TOPICS, liveView, type LiveState, type LiveView } from '../../shared/live';
+import { recordHistory, type LiveHistory } from '../../shared/strategy';
 
 /**
  * F1's live timing hub. The page connects to it straight from the viewer's
@@ -19,6 +20,8 @@ const PUBLISH_MS = 1000;
 export interface LiveTiming {
   phase: 'connecting' | 'open' | 'retrying';
   view: LiveView | null;
+  /** Each car's recent laps, for who is closing on whom. Kept across reconnects. */
+  history: LiveHistory;
 }
 
 /** Connects while `enabled` and the tab is visible; reconnects with backoff if the socket drops. */
@@ -30,6 +33,12 @@ export function useLiveTiming(enabled: boolean): LiveTiming | null {
     let ws: WebSocket | null = null;
     let state: LiveState = {};
     let dirty = false;
+    const history: LiveHistory = new Map();
+    const show = (phase: LiveTiming['phase']) => {
+      const view = liveView(state, true);
+      recordHistory(history, view.rows);
+      setLive({ phase, view, history: new Map(history) });
+    };
     let ping: ReturnType<typeof setInterval> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
@@ -38,12 +47,12 @@ export function useLiveTiming(enabled: boolean): LiveTiming | null {
     const publish = setInterval(() => {
       if (!dirty) return;
       dirty = false;
-      setLive({ phase: 'open', view: liveView(state, true) });
+      show('open');
     }, PUBLISH_MS);
 
     const open = () => {
       if (stopped || ws || document.hidden) return;
-      setLive((prev) => ({ phase: attempts === 0 ? 'connecting' : 'retrying', view: prev?.view ?? null }));
+      setLive((prev) => ({ phase: attempts === 0 ? 'connecting' : 'retrying', view: prev?.view ?? null, history }));
       const socket = new WebSocket(HUB);
       ws = socket;
       let handshaken = false;
@@ -66,7 +75,7 @@ export function useLiveTiming(enabled: boolean): LiveTiming | null {
             state = (msg.result && typeof msg.result === 'object' ? msg.result : {}) as LiveState;
             attempts = 0;
             dirty = false;
-            setLive({ phase: 'open', view: liveView(state, true) });
+            show('open');
             ping = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ type: 6 }) + RS), PING_MS);
           } else if (msg.type === 1 && msg.target?.toLowerCase() === 'feed' && Array.isArray(msg.arguments)) {
             const [topic, data] = msg.arguments;
@@ -84,7 +93,7 @@ export function useLiveTiming(enabled: boolean): LiveTiming | null {
         if (ws === socket) ws = null;
         if (stopped || document.hidden) return;
         attempts++;
-        setLive((prev) => ({ phase: 'retrying', view: prev?.view ?? null }));
+        setLive((prev) => ({ phase: 'retrying', view: prev?.view ?? null, history }));
         retry = setTimeout(open, Math.min(30_000, 2000 * 2 ** Math.min(attempts - 1, 4)));
       };
     };

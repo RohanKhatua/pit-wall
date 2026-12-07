@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { LiveFlag, LiveRow, LiveView, MessageTone } from '../../shared/live';
 import type { LiveTiming } from '../lib/useLiveTiming';
+import { LivePitWindow } from './PitWindow';
 import { ColumnSwitch, Tower, type BoardRow, type Column } from './Tower';
 
 /** The bar takes the colour of the flag that's out, so the class carries the state and the words name it. */
@@ -116,6 +117,12 @@ export function LiveBoard({ live }: { live: LiveTiming }) {
         <p className="empty">
           {live.phase === 'open' ? 'The timing fills in when the cars go out.' : 'Connecting to Formula 1 live timing.'}
         </p>
+      )}
+      {view && view.rows.length > 0 && view.session?.type === 'Race' && (
+        <section className="live-pit" aria-labelledby="live-pit-h">
+          <h3 id="live-pit-h">Pit window</h3>
+          <LivePitWindow view={view} history={live.history} marked={[...lit]} />
+        </section>
       )}
     </section>
   );
