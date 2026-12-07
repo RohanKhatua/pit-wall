@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PitBattle } from '../../shared/battles';
 import type { RaceBundle } from '../../shared/race';
 import { flagAt, lapTimeFloor, raceEvents, towerAt, type Flag, type RaceEvent, type TowerRow } from '../../shared/timeline';
-import { COMPOUND, type DriverStyle } from '../lib/colour';
+import type { DriverStyle } from '../lib/colour';
 import { lapTime } from '../lib/format';
+import { ColumnSwitch, Tower, type BoardRow, type Column } from './Tower';
 
 interface Props {
   race: RaceBundle;
@@ -24,8 +25,6 @@ const SPEEDS = [
   { label: '4×', ms: 300 },
 ] as const;
 
-type Column = 'gap' | 'interval' | 'last';
-
 const FLAG_LABEL: Record<Flag, string> = {
   GRID: 'Grid',
   GREEN: 'Green',
@@ -44,6 +43,7 @@ export function Replay({ race, battles, styles, lap, onLap, highlight, onHover, 
   const floor = useMemo(() => lapTimeFloor(race), [race]);
   const events = useMemo(() => raceEvents(race, battles), [race, battles]);
   const rows = useMemo(() => towerAt(race, lap, floor), [race, lap, floor]);
+  const board = useMemo(() => boardRows(race, rows, styles, lap), [race, rows, styles, lap]);
   const flag = flagAt(race, lap);
   const ms = SPEEDS[speed]!.ms;
 
@@ -130,24 +130,9 @@ export function Replay({ race, battles, styles, lap, onLap, highlight, onHover, 
 
       <div className="board">
         <div className="tower-wrap">
-          <div className="tower-cols segmented" role="group" aria-label="Timing column">
-            {(
-              [
-                ['gap', 'Gap'],
-                ['interval', 'Interval'],
-                ['last', 'Last lap'],
-              ] as const
-            ).map(([c, label]) => (
-              <button key={c} type="button" aria-pressed={column === c} onClick={() => setColumn(c)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <ColumnSwitch column={column} onColumn={setColumn} />
           <Tower
-            race={race}
-            rows={rows}
-            styles={styles}
-            lap={lap}
+            rows={board}
             column={column}
             lit={lit}
             animateMs={Math.min(450, ms * 0.6)}
@@ -176,142 +161,35 @@ export function Replay({ race, battles, styles, lap, onLap, highlight, onHover, 
 }
 
 // ---------------------------------------------------------------------------
-// Tower
+// Tower rows, in words
 
-interface TowerProps {
-  race: RaceBundle;
-  rows: TowerRow[];
-  styles: Map<number, DriverStyle>;
-  lap: number;
-  column: Column;
-  lit: Set<number>;
-  animateMs: number;
-  onHover: (driver: number | null) => void;
-  onToggle: (driver: number) => void;
-}
-
-function Tower({ race, rows, styles, lap, column, lit, animateMs, onHover, onToggle }: TowerProps) {
-  const byNumber = useMemo(() => new Map(race.drivers.map((d) => [d.number, d])), [race]);
-  const body = useRef<HTMLTableSectionElement>(null);
-  const tops = useRef(new Map<string, number>());
-
-  // Rows slide to their new places (FLIP): measure, jump back, then ease forward.
-  useLayoutEffect(() => {
-    const el = body.current;
-    if (!el) return;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const next = new Map<string, number>();
-    for (const tr of el.querySelectorAll<HTMLTableRowElement>('tr[data-key]')) {
-      const key = tr.dataset.key!;
-      const top = tr.offsetTop;
-      next.set(key, top);
-      const before = tops.current.get(key);
-      if (still || before === undefined || before === top) continue;
-      tr.style.transition = 'none';
-      tr.style.transform = `translateY(${before - top}px)`;
-      void tr.offsetHeight;
-      tr.style.transition = `transform ${animateMs}ms cubic-bezier(.2,.7,.2,1)`;
-      tr.style.transform = '';
-    }
-    tops.current = next;
-  }, [rows, animateMs]);
-
-  return (
-    <table className={`tower show-${column}`}>
-      <thead>
-        <tr>
-          <th className="c-pos" scope="col">
-            Pos
-          </th>
-          <th className="c-chg" scope="col">
-            <span className="sr">Places gained</span>
-          </th>
-          <th className="c-drv" scope="col">
-            Driver
-          </th>
-          <th className="c-gap" scope="col">
-            Gap
-          </th>
-          <th className="c-int" scope="col">
-            Int
-          </th>
-          <th className="c-last" scope="col">
-            Last lap
-          </th>
-          <th className="c-tyre" scope="col">
-            Tyre
-          </th>
-          <th className="c-pits" scope="col">
-            Pits
-          </th>
-        </tr>
-      </thead>
-      <tbody ref={body} onPointerLeave={() => onHover(null)}>
-        {rows.map((r) => {
-          const d = byNumber.get(r.driver)!;
-          const on = lit.has(r.driver);
-          const c = r.tyre ? COMPOUND[r.tyre.compound] : null;
-          return (
-            <tr
-              key={r.driver}
-              data-key={r.driver}
-              className={`${on ? 'lit' : ''}${r.out ? ' out' : ''}${r.pitting ? ' pitting' : ''}`}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(r.driver)}
-              onClick={() => onToggle(r.driver)}
-              aria-selected={on}
-            >
-              <td className="c-pos num">{r.position ?? r.out}</td>
-              <td className="c-chg num">
-                <Change value={lap === 0 ? null : r.change} />
-              </td>
-              <td className="c-drv">
-                <span className="drv">
-                  <i className="tick" style={{ background: styles.get(r.driver)?.colour }} />
-                  <strong>{d.code}</strong>
-                  <span className="drv-name">{d.name}</span>
-                </span>
-              </td>
-              <td className="c-gap num">{r.out ? <Out row={r} /> : r.position === 1 ? (lap === 0 ? '' : 'Leader') : gapText(r.gap, r.lapsDown)}</td>
-              <td className="c-int num">{r.out ? <Out row={r} /> : r.position === 1 ? '' : gapText(r.interval, r.intervalLapsDown)}</td>
-              <td className={`c-last num${r.lastLapMark ? ` mark-${r.lastLapMark}` : ''}`}>
-                {r.out ? <Out row={r} /> : r.pitting ? <span className="pit-tag">PIT</span> : lap === 0 ? '' : lapTime(r.lastLap)}
-              </td>
-              <td className="c-tyre">
-                {c && r.tyre && (
-                  <span className="tyre" title={`${c.label}${r.tyre.age !== null ? `, ${r.tyre.age} lap${r.tyre.age === 1 ? '' : 's'}` : ''}`}>
-                    <i className={`tyre-dot stint-${r.tyre.compound.toLowerCase()}`} style={{ background: c.fill, color: c.text }}>
-                      {c.letter}
-                    </i>
-                    <span className="num">{r.tyre.age ?? ''}</span>
-                  </span>
-                )}
-              </td>
-              <td className="c-pits num">{r.stops}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+function boardRows(race: RaceBundle, rows: TowerRow[], styles: Map<number, DriverStyle>, lap: number): BoardRow[] {
+  const byNumber = new Map(race.drivers.map((d) => [d.number, d]));
+  return rows.map((r) => {
+    const d = byNumber.get(r.driver)!;
+    const leader = r.position === 1;
+    return {
+      driver: r.driver,
+      position: r.position === null ? (r.out ?? '') : String(r.position),
+      change: lap === 0 ? null : r.change,
+      code: d.code,
+      name: d.name,
+      colour: styles.get(r.driver)?.colour ?? d.colour,
+      gap: leader ? (lap === 0 ? '' : 'Leader') : lap === 0 ? '' : gapText(r.gap, r.lapsDown),
+      interval: leader || lap === 0 ? '' : gapText(r.interval, r.intervalLapsDown),
+      lastLap: lap === 0 ? '' : lapTime(r.lastLap),
+      lastLapMark: r.lastLapMark,
+      tyre: r.tyre,
+      stops: r.stops,
+      pitting: r.pitting,
+      out: r.out === null ? null : r.out === 'DNF' ? `Out L${r.lapReached + 1}` : r.out,
+    };
+  });
 }
 
 function gapText(seconds: number | null, lapsDown: number): string {
   if (lapsDown > 0) return `+${lapsDown} lap${lapsDown === 1 ? '' : 's'}`;
   return seconds === null ? '–' : `+${seconds.toFixed(seconds < 100 ? 1 : 0)}`;
-}
-
-function Out({ row }: { row: TowerRow }) {
-  return <span className="out-tag">{row.out === 'DNS' ? 'DNS' : row.out === 'DSQ' ? 'DSQ' : `Out L${row.lapReached + 1}`}</span>;
-}
-
-function Change({ value }: { value: number | null }) {
-  if (value === null || value === 0) return <span className="chg-flat">{value === 0 ? '–' : ''}</span>;
-  return (
-    <span className={value > 0 ? 'chg-up' : 'chg-down'} aria-label={`${value > 0 ? 'gained' : 'lost'} ${Math.abs(value)}`}>
-      {value > 0 ? '▲' : '▼'}
-      {Math.abs(value)}
-    </span>
-  );
 }
 
 // ---------------------------------------------------------------------------

@@ -1120,7 +1120,8 @@ select {
   font-size: 14px;
 }
 
-.event button {
+.event button,
+.event .ev-row {
   display: grid;
   grid-template-columns: 3.2em 8px 1fr;
   align-items: baseline;
@@ -1198,6 +1199,112 @@ select {
 .ev-finish .ev-text,
 .ev-worked .ev-text {
   font-weight: 650;
+}
+
+/* Live timing */
+
+.live-panel {
+  margin-top: 28px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--faint);
+  align-self: center;
+}
+
+.live-dot.on,
+.live-badge.on::before {
+  background: var(--red);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #2a2a2a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.live-badge::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8a8a8a;
+}
+
+.live-badge.on {
+  background: var(--red);
+}
+
+.live-badge.on::before {
+  background: #fff;
+}
+
+.live-deck .lap-word {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck.flag-yellow {
+  --flag: #ffd12e;
+}
+
+.weather {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 0 auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #bdbdbd;
+  white-space: nowrap;
+}
+
+.rc-text {
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+
+.ev-yellow .ev-mark {
+  background: #ffd12e;
+  box-shadow: inset 0 0 0 1px #b38f00;
+}
+
+.ev-other .ev-mark {
+  background: var(--rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot.on,
+  .live-badge.on::before {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .weather {
+    display: none;
+  }
 }
 
 /* Charts follow the replay: a cursor at its lap, later laps faded. */

@@ -3,6 +3,7 @@ import { FIRST_SEASON, type RaceSummary } from '../shared/api';
 import { detectBattles } from '../shared/battles';
 import type { RaceBundle } from '../shared/race';
 import { Battles } from './components/Battles';
+import { LiveBoard } from './components/LiveBoard';
 import { LapChart } from './components/LapChart';
 import { Picker } from './components/Picker';
 import { Replay } from './components/Replay';
@@ -11,18 +12,21 @@ import { Summary } from './components/Summary';
 import { fetchRace, fetchSeason, latestFinished, roundNumbers } from './lib/api';
 import { driverStyles } from './lib/colour';
 import { raceDate } from './lib/format';
+import { raceOnNow } from '../shared/live';
+import { useLiveTiming } from './lib/useLiveTiming';
 
 const THIS_YEAR = new Date().getUTCFullYear();
 
-/** ?year=2025&race=9939, so a race can be linked to. */
-function readUrl(): { year: number | null; race: number | null } {
+/** ?year=2025&race=9939, so a race can be linked to; &live=1 shows live timing even between sessions. */
+function readUrl(): { year: number | null; race: number | null; live: boolean } {
   const q = new URLSearchParams(location.search);
   const n = (k: string) => (q.get(k) && Number.isInteger(Number(q.get(k))) ? Number(q.get(k)) : null);
-  return { year: n('year'), race: n('race') };
+  return { year: n('year'), race: n('race'), live: q.get('live') === '1' };
 }
 
 function writeUrl(year: number, race: number) {
   const q = new URLSearchParams({ year: String(year), race: String(race) });
+  if (new URLSearchParams(location.search).get('live') === '1') q.set('live', '1');
   if (location.search !== `?${q}`) history.replaceState(null, '', `?${q}`);
 }
 
@@ -48,6 +52,17 @@ export default function App() {
   const [hovered, setHovered] = useState<number | null>(null);
   /** The replay's lap, per race; a race opens on its last lap, the final picture. */
   const [replay, setReplay] = useState<{ key: number | null; lap: number }>({ key: null, lap: 0 });
+  /** This season's races, to know when one is on; and the clock that decides it. */
+  const [thisSeason, setThisSeason] = useState<RaceSummary[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    fetchSeason(THIS_YEAR)
+      .then(setThisSeason)
+      .catch(() => {});
+    const tick = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  const live = useLiveTiming(initial.live || raceOnNow(thisSeason, now) !== null);
   /** Set once someone picks a season, so the page never overrides their choice. */
   const picked = useRef(initial.year !== null);
 
@@ -131,6 +146,7 @@ export default function App() {
       </header>
 
       <main>
+        {live && <LiveBoard live={live} />}
         {seasonError && (
           <p className="error">
             Couldn't load the {year} season: {seasonError}
@@ -239,8 +255,8 @@ export default function App() {
 
       <footer className="colophon">
         <p>
-          Timing from <a href="https://openf1.org">OpenF1</a>, an open-source API. Pit Wall is an unofficial fan project, not
-          associated with Formula 1 or its companies.
+          Timing from <a href="https://openf1.org">OpenF1</a>, an open-source API; live timing from Formula 1's own live timing
+          feed. Pit Wall is an unofficial fan project, not associated with Formula 1 or its companies.
         </p>
         <p>
           <a href="https://github.com/RohanKhatua/pit-wall">Source</a> · <a href="https://rohankhatua.dev">rohankhatua.dev</a>

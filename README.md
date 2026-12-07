@@ -6,6 +6,10 @@ overcut, and what every car ran on.
 
 Live at **[pitwall.rohankhatua.dev](https://pitwall.rohankhatua.dev)**.
 
+- **Live timing.** During a race the page opens with a live timing screen:
+  positions, gaps, intervals, last laps, tyres, stops, the flag and race
+  control, updating as it happens. No paid plan: it reads Formula 1's own
+  live timing feed, straight from the viewer's browser (see below).
 - **Timing dashboard.** The race as a timing screen at any lap: a tower with
   gap, interval, last lap (purple for the fastest so far, green for a
   driver's best), tyre and age, and stops, plus a race-control feed of stops,
@@ -73,6 +77,36 @@ car jump ten places for one lap.
   build, and calls to OpenF1 are paced to its free limits (3 a second, 30 a
   minute). A per-IP rate limit keeps one client from walking every race.
 
+## Live timing without a paid plan
+
+OpenF1 serves live sessions only to paid accounts, so the live board doesn't
+use it. Formula 1's own live timing service has a SignalR Core hub,
+`wss://livetiming.formula1.com/signalrcore`, that answers without an account
+for everything Pit Wall shows: `TimingData`, `TimingAppData`, `DriverList`,
+`LapCount`, `TrackStatus`, `RaceControlMessages`, `SessionInfo` and friends.
+(Car positions and telemetry, pit lane times and championship tables need an
+F1 TV subscription; Pit Wall doesn't ask for them.)
+
+- **The browser connects, not the Worker.** F1 turns away datacenter
+  addresses, so a server in the middle would be the weak link. The page skips
+  SignalR's negotiate step (it has no CORS headers) and opens the WebSocket
+  directly, subscribes, gets every topic's full state, then merges the
+  patches that follow ([`shared/live.ts`](shared/live.ts), tested against a
+  real snapshot in [`test/fixtures`](test/fixtures)). It redraws at most once
+  a second, pings every 15 seconds, reconnects with backoff, and lets go of
+  the socket while the tab is hidden.
+- **It connects only when a race is on**: from 15 minutes before a race's
+  scheduled start to an hour after its scheduled end, from the season list
+  the page already loads. `?live=1` connects any time; between sessions F1
+  serves the last session's final state, shown as "Ended".
+- **Between race weekends**, `bun scripts/mock-hub.ts` runs a stand-in hub
+  that replays a real snapshot mid-race and streams a lead change, a pit stop
+  and a safety car. Open `http://localhost:5173/?live=1&livehub=ws://localhost:5299`
+  (the override only works in development).
+
+This is an unofficial use of F1's feed, like FastF1 and other fan tools; F1
+can change or close it without notice.
+
 ## Run it
 
 Needs [Bun](https://bun.sh).
@@ -80,7 +114,7 @@ Needs [Bun](https://bun.sh).
 ```sh
 bun install
 bun dev          # app and Worker together, on http://localhost:5173
-bun run test     # vitest: race building, the detector, the timeline, upstream pacing
+bun run test     # vitest: race building, the detector, the timeline, live timing, upstream pacing
 bun run lint && bun run typecheck
 bun run build
 ```
