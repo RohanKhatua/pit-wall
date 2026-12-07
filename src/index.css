@@ -667,6 +667,769 @@ select {
   background: #1864ab;
 }
 
+/* ------------------------------------------------------------------ Replay */
+
+:root {
+  --purple: #8f2bd6;
+  --flag-green: #19a35a;
+  --flag-yellow: #ffd12e;
+}
+
+.replay {
+  position: relative;
+}
+
+/*
+ * The deck: the flag, the lap and (in the replay) playback. It sticks to the
+ * top while the tower scrolls past, and takes the colour of the flag that's
+ * out, like a marshal's light panel: black under green, yellow under a safety
+ * car, red under a red flag.
+ */
+.deck {
+  --deck-bg: #000000;
+  --deck-ink: #ffffff;
+  --deck-dim: rgba(255, 255, 255, 0.64);
+  --deck-line: rgba(255, 255, 255, 0.3);
+  --deck-accent: var(--red);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  background: var(--deck-bg);
+  color: var(--deck-ink);
+  transition:
+    background-color 400ms ease,
+    color 400ms ease;
+}
+
+.deck.flag-sc,
+.deck.flag-vsc {
+  --deck-bg: var(--flag-yellow);
+  --deck-ink: #000000;
+  --deck-dim: rgba(0, 0, 0, 0.66);
+  --deck-line: rgba(0, 0, 0, 0.32);
+  --deck-accent: #000000;
+}
+
+.deck.flag-red {
+  --deck-bg: var(--red);
+  --deck-dim: rgba(255, 255, 255, 0.8);
+  --deck-line: rgba(255, 255, 255, 0.5);
+  --deck-accent: #000000;
+}
+
+/* The flag: a strip of chequers down the bar's leading edge. */
+.deck.flag-chequered {
+  padding-left: 30px;
+}
+
+.deck.flag-chequered::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  background: conic-gradient(#fff 25%, #000 0 50%, #fff 0 75%, #000 0) 0 0 / 8px 8px;
+}
+
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--deck-accent);
+  color: var(--deck-bg);
+  cursor: pointer;
+}
+
+.deck:not(.flag-sc, .flag-vsc, .flag-red) .play {
+  color: #fff;
+}
+
+.play:hover {
+  filter: brightness(1.15);
+}
+
+.lap-count {
+  display: grid;
+  margin: 0;
+  line-height: 1;
+}
+
+.lap-word {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--deck-dim);
+}
+
+/* The lap: the board's one display figure, Mona Sans at its widest. */
+.lap-figure {
+  margin-top: 2px;
+  font-size: 30px;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.lap-figure small {
+  margin-left: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  font-stretch: 100%;
+  color: var(--deck-dim);
+}
+
+.flag-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 750;
+  font-stretch: 108%;
+  white-space: nowrap;
+}
+
+/* Under green, yellow and the chequers the bar stays black, so a swatch names the colour. */
+.flag-word i {
+  display: none;
+  width: 12px;
+  height: 12px;
+}
+
+.flag-green .flag-word i {
+  display: block;
+  background: var(--flag-green);
+}
+
+.flag-yellow .flag-word i {
+  display: block;
+  background: var(--flag-yellow);
+}
+
+.deck .segmented {
+  margin-left: auto;
+  border-color: var(--deck-line);
+}
+
+.deck .segmented button {
+  min-height: 32px;
+  padding: 2px 10px;
+  background: transparent;
+  color: var(--deck-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck .segmented button + button {
+  border-left-color: var(--deck-line);
+}
+
+.deck .segmented button[aria-pressed='true'] {
+  background: var(--deck-ink);
+  color: var(--deck-bg);
+}
+
+.step {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--deck-line);
+  background: transparent;
+  color: var(--deck-ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.scrub {
+  position: relative;
+  flex: 1;
+  height: 32px;
+}
+
+.scrub-track {
+  position: absolute;
+  inset: 13px 0;
+  background: var(--deck-line);
+}
+
+.scrub-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--deck-accent);
+}
+
+/* On a yellow or red bar, the safety car bands need an edge to show. */
+.deck.flag-sc .scrub-band,
+.deck.flag-vsc .scrub-band,
+.deck.flag-red .scrub-band {
+  box-shadow: 0 0 0 1.5px var(--deck-ink);
+}
+
+.scrub-band {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  z-index: 1;
+  opacity: 0.9;
+}
+
+.scrub-band.band-sc {
+  background: #ffd12e;
+}
+.scrub-band.band-vsc {
+  background: repeating-linear-gradient(90deg, #ffd12e 0 3px, transparent 3px 5px);
+}
+.scrub-band.band-red {
+  background: #ff6b63;
+}
+
+.scrub input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.scrub input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.scrub input::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.scrub input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 26px;
+  margin-top: 3px;
+  border: 2px solid var(--deck-bg);
+  background: var(--deck-ink);
+}
+
+.scrub input::-moz-range-thumb {
+  width: 12px;
+  height: 26px;
+  border: 2px solid var(--deck-bg);
+  border-radius: 0;
+  background: var(--deck-ink);
+}
+
+.scrub input:focus-visible {
+  outline: 2px solid var(--deck-ink);
+  outline-offset: 2px;
+}
+
+/* Board: tower beside race control */
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: 20px;
+  margin-top: 14px;
+}
+
+.tower-cols {
+  display: none;
+}
+
+.tower {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tower th {
+  padding: 0 8px 6px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tower td {
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.tower tbody tr {
+  position: relative;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.tower tbody tr:hover {
+  background: var(--wash);
+}
+
+.tower tbody tr.lit {
+  background: #fff4f3;
+  box-shadow: inset 3px 0 0 var(--red);
+}
+
+.tower tbody tr.out {
+  color: var(--faint);
+}
+
+.tower .c-pos {
+  width: 3.2em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tower .c-chg {
+  width: 3em;
+  padding-left: 2px;
+  font-size: 11px;
+}
+
+.tower .drv {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tower .c-drv strong {
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.tower .c-drv .tick {
+  height: 16px;
+}
+
+.drv-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tower .c-gap,
+.tower .c-int,
+.tower .c-last,
+.tower .c-pits {
+  text-align: right;
+}
+
+.tower .c-pits {
+  width: 3em;
+  color: var(--muted);
+}
+
+.tower .c-tyre {
+  width: 4.5em;
+}
+
+.chg-up {
+  color: var(--won);
+}
+
+.chg-down {
+  color: var(--red);
+}
+
+.chg-flat {
+  color: var(--faint);
+}
+
+.mark-overall {
+  color: var(--purple);
+  font-weight: 700;
+}
+
+.mark-personal {
+  color: var(--won);
+  font-weight: 700;
+}
+
+.pit-tag,
+.out-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pit-tag {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.out-tag {
+  color: var(--faint);
+}
+
+.tyre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tyre-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tyre-dot.stint-hard {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Race control */
+
+.feed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  border: 1px solid var(--rule);
+}
+
+.feed h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.feed h3 .num {
+  color: var(--muted);
+}
+
+/* The list fills the tower's height and scrolls inside it, rather than stretching the board. */
+.feed ol {
+  position: absolute;
+  inset: 36px 0 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.feed-empty {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.event button,
+.event .ev-row {
+  display: grid;
+  grid-template-columns: 3.2em 8px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.event button:hover {
+  background: var(--wash);
+}
+
+.event.now button {
+  background: #fff8e0;
+}
+
+.ev-lap {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ev-mark {
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.ev-time {
+  color: var(--purple);
+}
+
+.ev-flag-sc .ev-mark,
+.ev-flag-vsc .ev-mark {
+  background: #ffd12e;
+  box-shadow: inset 0 0 0 1px #b38f00;
+}
+.ev-flag-red .ev-mark,
+.ev-out .ev-mark,
+.ev-worked .ev-mark {
+  background: var(--red);
+}
+.ev-green .ev-mark {
+  background: #19a35a;
+}
+.ev-fastest .ev-mark {
+  background: var(--purple);
+}
+.ev-lead .ev-mark {
+  border-radius: 50%;
+}
+.ev-pit .ev-mark {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  border-radius: 50%;
+}
+.ev-finish .ev-mark {
+  background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 4px 4px;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.ev-fastest .ev-text,
+.ev-pit .ev-text {
+  color: #333;
+}
+.ev-flag-red .ev-text,
+.ev-flag-sc .ev-text,
+.ev-flag-vsc .ev-text,
+.ev-lead .ev-text,
+.ev-finish .ev-text,
+.ev-worked .ev-text {
+  font-weight: 650;
+}
+
+/* Live timing */
+
+.live-panel {
+  margin-top: 28px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--ink);
+}
+
+/* The one place the board says it's live: a word before the session's name, which wraps under it on a phone. */
+.live-panel .panel-head h2 {
+  display: block;
+}
+
+.live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 10px;
+  vertical-align: 0.2em;
+  font-size: 15px;
+  font-weight: 750;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.live-state::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.live-state.on {
+  color: var(--red);
+}
+
+.live-state.on::before {
+  background: var(--red);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.live-deck .deck-row {
+  justify-content: space-between;
+  align-items: end;
+}
+
+.flag-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.live-deck .lap-count {
+  text-align: right;
+}
+
+.live-deck .lap-figure {
+  font-size: 38px;
+}
+
+.weather {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--deck-dim);
+  white-space: nowrap;
+}
+
+.ev-yellow .ev-mark {
+  background: var(--flag-yellow);
+  box-shadow: inset 0 0 0 1px #b38f00;
+}
+
+.ev-other .ev-mark {
+  background: var(--rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-state.on::before {
+    animation: none;
+  }
+  .deck {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .live-deck .lap-figure {
+    font-size: 30px;
+  }
+  .lap-figure {
+    font-size: 26px;
+  }
+  .flag-word {
+    font-size: 15px;
+  }
+}
+
+/* Charts follow the replay: a cursor at its lap, later laps faded. */
+.replay-cursor {
+  pointer-events: none;
+}
+
+.replay-cursor .future {
+  fill: var(--paper);
+  opacity: 0.72;
+}
+
+.replay-cursor .cursor {
+  stroke: var(--red);
+  stroke-width: 1.5;
+}
+
+@media (max-width: 980px) {
+  .drv-name {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+  .feed {
+    min-height: 0;
+  }
+  .feed ol {
+    position: static;
+    max-height: 320px;
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .deck {
+    margin: 0 -12px;
+    padding: 10px 12px 8px;
+  }
+  .deck-row {
+    gap: 10px;
+  }
+  .deck .segmented button {
+    padding: 2px 8px;
+  }
+  .tower-cols {
+    display: inline-flex;
+    margin-bottom: 8px;
+  }
+  .tower-cols button {
+    min-height: 32px;
+    padding: 2px 12px;
+  }
+  .tower td {
+    height: 36px;
+  }
+  .tower th,
+  .tower td {
+    padding: 0 5px;
+  }
+  .tower .c-pits {
+    display: none;
+  }
+  .tower .c-tyre {
+    width: auto;
+  }
+  /* One timing column at a time, picked above the tower. */
+  .tower:not(.show-gap) .c-gap,
+  .tower:not(.show-interval) .c-int,
+  .tower:not(.show-last) .c-last {
+    display: none;
+  }
+}
+
 /* ----------------------------------------------------------------- Loading */
 
 .loading {

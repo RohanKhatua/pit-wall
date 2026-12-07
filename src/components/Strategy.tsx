@@ -8,6 +8,8 @@ import { NeutralBands } from './NeutralBands';
 interface Props {
   race: RaceBundle;
   styles: Map<number, DriverStyle>;
+  /** The replay's lap: laps after it are faded and a cursor marks it. */
+  lap: number;
   highlight: number[];
   onHover: (driver: number | null) => void;
   onToggle: (driver: number) => void;
@@ -19,7 +21,7 @@ const TOP = 22;
 const BOTTOM = 24;
 
 /** One row per car in finishing order: each stint a bar coloured by compound. */
-export function Strategy({ race, styles, highlight, onHover, onToggle }: Props) {
+export function Strategy({ race, styles, lap: cursor, highlight, onHover, onToggle }: Props) {
   const [box, boxWidth] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<{ driver: DriverRace; stint: Stint; y: number } | null>(null);
   const narrow = boxWidth < 600;
@@ -136,6 +138,12 @@ export function Strategy({ race, styles, highlight, onHover, onToggle }: Props) 
             </g>
           );
         })}
+        {cursor < race.totalLaps && (
+          <g className="replay-cursor" aria-hidden="true">
+            <rect className="future" x={x(cursor)} y={TOP - 14} width={width - right - x(cursor)} height={height - TOP - BOTTOM + 18} />
+            <line className="cursor" x1={x(cursor)} x2={x(cursor)} y1={TOP - 14} y2={height - BOTTOM + 4} />
+          </g>
+        )}
       </svg>
       {tip && (
         <div className="tooltip" style={{ left: Math.min(x(tip.stint.lapStart - 1), width - 190), top: tip.y + 12 }}>
