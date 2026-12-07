@@ -9,8 +9,12 @@ const DAY = 24 * HOUR;
 
 /** Per isolate: every OpenF1 call waits its turn here. */
 const pacer = new Pacer();
-/** Per isolate: simultaneous misses for the same thing share one build. */
-const builds = new Coalescer<Response>();
+/**
+ * Per isolate: simultaneous misses for the same thing share one build. They
+ * share its text, not a Response: a Response body belongs to the request that
+ * made it, and another request reading it throws.
+ */
+const builds = new Coalescer<{ text: string; status: number; cacheControl: string }>();
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
@@ -109,17 +113,19 @@ async function cached(url: URL, name: string, ttl: number, ctx: ExecutionContext
   const hit = await cache.match(key);
   if (hit) return withHeader(hit, 'x-cache', 'HIT');
 
-  const response = await builds.run(name, async () => {
-    const built = await build();
-    const lifetime = built.ttl ?? ttl;
-    const res = json(built.body, built.status ?? 200, {
+  const built = await builds.run(name, async () => {
+    const result = await build();
+    const lifetime = result.ttl ?? ttl;
+    const out = {
+      text: JSON.stringify(result.body),
+      status: result.status ?? 200,
       // Browsers keep it briefly; the edge keeps it for `lifetime`.
-      'cache-control': `public, max-age=${Math.min(lifetime, HOUR)}, s-maxage=${lifetime}`,
-    });
-    ctx.waitUntil(cache.put(key, res.clone()));
-    return res;
+      cacheControl: `public, max-age=${Math.min(lifetime, HOUR)}, s-maxage=${lifetime}`,
+    };
+    ctx.waitUntil(cache.put(key, jsonText(out.text, out.status, { 'cache-control': out.cacheControl })));
+    return out;
   });
-  return withHeader(response.clone(), 'x-cache', 'MISS');
+  return jsonText(built.text, built.status, { 'cache-control': built.cacheControl, 'x-cache': 'MISS' });
 }
 
 function withHeader(res: Response, name: string, value: string): Response {
@@ -129,7 +135,11 @@ function withHeader(res: Response, name: string, value: string): Response {
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
+  return jsonText(JSON.stringify(body), status, headers);
+}
+
+function jsonText(text: string, status: number, headers: Record<string, string> = {}): Response {
+  return new Response(text, {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
   });
